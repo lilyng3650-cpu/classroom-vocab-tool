@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>课堂词汇辨析讲题工具</title>
+<style>
+/* ============================================================
+   SCHOLAR'S LECTERN — Design System
+   A warm, refined editorial interface for classroom projection.
+   Cream paper + ink + vermillion + subtle grain.
+   ============================================================ */
+
+:root {
+  --paper:        #f9f5ec;
+  --paper-warm:   #f4efe3;
+  --paper-deep:   #ebe3d1;
+  --ink:          #1c1814;
+  --ink-soft:     #4a4238;
+  --ink-muted:    #7a7268;
+  --vermillion:   #c4543c;
+  --verm-light:   #f2d4cc;
+  --verm-pale:    #faf0ed;
+  --navy:         #2c4460;
+  --navy-light:   #dce5ef;
+  --navy-pale:    #f0f4f8;
+  --amber:        #d4a84b;
+  --amber-light:  #faf0d7;
+  --amber-pale:   #fdf8ef;
+  --rule:         #d9cfbc;
+  --rule-light:   #e8e0d2;
+  --white:        #fffdf9;
+  --shadow-sm:    0 1px 3px rgba(28,24,20,0.06);
+  --shadow-md:    0 4px 16px rgba(28,24,20,0.08);
+  --shadow-lg:    0 8px 32px rgba(28,24,20,0.12);
+  --radius-sm:    6px;
+  --radius-md:    10px;
+  --radius-lg:    16px;
+  --font-serif:   "Songti SC", "Noto Serif SC", "STSong", "SimSun", "Georgia", serif;
+  --font-sans:    "PingFang SC", "Heiti SC", "Microsoft YaHei", -apple-system, sans-serif;
+  --font-mono:    "SF Mono", "Cascadia Code", monospace;
+}
+
+/* ========== Reset & Base ========== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: var(--font-sans);
+  font-size: 19px;
+  line-height: 1.9;
+  color: var(--ink);
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Paper grain texture overlay */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
+}
+
+/* ========== Header ========== */
+#header {
+  height: 56px;
+  background: var(--ink);
+  color: var(--paper);
+  display: flex;
+  align-items: center;
+  padding: 0 32px;
+  flex-shrink: 0;
+  z-index: 100;
+  border-bottom: 3px solid var(--vermillion);
+  letter-spacing: 0.02em;
+}
+#header .htitle {
+  flex: 1;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+#header .hbadge {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  background: rgba(255,255,255,0.1);
+  padding: 5px 16px;
+  border-radius: 3px;
+  font-weight: 500;
+  border: 1px solid rgba(255,255,255,0.15);
+}
+
+/* ========== Main Layout ========== */
+#main {
+  display: flex;
+  flex: 1;
+  height: calc(100% - 56px);
+  position: relative;
+  overflow: hidden;
+}
+
+/* ========== Toolbar — refined floating panel ========== */
+#toolbar {
+  width: 88px;
+  background: var(--white);
+  border-right: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 10px;
+  gap: 3px;
+  flex-shrink: 0;
+  z-index: 90;
+  overflow-y: auto;
+  box-shadow: var(--shadow-sm);
+  user-select: none;
+}
+/* Subtle warm gradient on toolbar left edge */
+#toolbar::after {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: linear-gradient(180deg, var(--vermillion) 0%, var(--amber) 50%, var(--navy) 100%);
+  opacity: 0.6;
+}
+.tool-group { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; }
+.tool-group-label {
+  font-family: var(--font-sans);
+  font-size: 8px; color: var(--ink-muted);
+  text-transform: uppercase; letter-spacing: 0.12em;
+  margin: 10px 0 4px; font-weight: 600;
+}
+.tool-btn {
+  width: 60px; height: 52px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+  font-size: 17px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 0px;
+  position: relative;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  color: var(--ink-soft);
+  flex-shrink: 0;
+}
+.tool-btn:hover { background: var(--paper-warm); color: var(--ink); border-color: var(--rule-light); }
+.tool-btn.active {
+  background: var(--verm-pale); border-color: var(--vermillion); color: var(--vermillion);
+  box-shadow: 0 0 0 1px var(--verm-light);
+}
+.tool-btn .t-icon { font-size: 19px; line-height: 1; }
+.tool-btn .t-label { font-size: 9px; font-weight: 600; letter-spacing: 0.04em; user-select: none; }
+.tool-btn.danger:hover { background: #fef5f3; color: var(--vermillion); }
+.tool-btn.danger.active { background: #fef5f3; border-color: var(--vermillion); color: var(--vermillion); }
+
+/* Sub options — refined popup */
+.tool-btn .sub-opts {
+  display: none;
+  position: absolute; left: 68px; top: 50%; transform: translateY(-50%);
+  background: var(--white); border: 1px solid var(--rule);
+  border-radius: var(--radius-md); padding: 8px 10px;
+  box-shadow: var(--shadow-lg);
+  white-space: nowrap; z-index: 200; flex-direction: row; gap: 7px; align-items: center;
+}
+.tool-btn.active .sub-opts { display: flex; }
+
+.sub-color {
+  width: 26px; height: 26px; border-radius: 50%;
+  border: 2px solid var(--rule-light); cursor: pointer; transition: all 0.2s; flex-shrink: 0;
+}
+.sub-color:hover { transform: scale(1.15); }
+.sub-color.sel { border-color: var(--ink); box-shadow: 0 0 0 2px rgba(28,24,20,0.1); }
+.sub-color.c-yellow { background: #f0d063; }
+.sub-color.c-blue   { background: #7eb8da; }
+.sub-color.c-pink   { background: #e8a0b4; }
+
+.sub-line {
+  width: 40px; height: 28px; border-radius: var(--radius-sm); cursor: pointer;
+  border: 2px solid var(--rule-light); display: flex; align-items: center;
+  justify-content: center; font-size: 14px; background: var(--paper-warm);
+  transition: all 0.2s; font-weight: 700; color: var(--ink-soft);
+}
+.sub-line:hover { border-color: var(--ink-muted); }
+.sub-line.sel { border-color: var(--ink); background: var(--paper-deep); }
+.sub-line.solid { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--vermillion); }
+.sub-line.wavy  { text-decoration: underline; text-decoration-style: wavy; text-underline-offset: 3px; text-decoration-color: var(--vermillion); }
+
+.pen-dot {
+  width: 24px; height: 24px; border-radius: 50%; cursor: pointer;
+  border: 2px solid var(--rule-light); transition: all 0.2s; flex-shrink: 0;
+}
+.pen-dot:hover { transform: scale(1.15); }
+.pen-dot.sel { border-color: var(--ink); box-shadow: 0 0 0 2px rgba(28,24,20,0.1); }
+.pen-dot.black { background: #1c1814; }
+.pen-dot.red   { background: var(--vermillion); }
+
+.pen-size { width: 64px; margin: 0 2px; cursor: pointer; accent-color: var(--vermillion); height: 18px; }
+
+.tool-divider {
+  width: 44px; height: 1px; background: var(--rule); margin: 6px 0; flex-shrink: 0;
+}
+
+/* ========== Content Area ========== */
+#content-area { display: flex; flex: 1; overflow: hidden; }
+
+/* ========== Passage Panel — like a manuscript page ========== */
+#passage-panel {
+  flex: 0 0 56%;
+  padding: 40px 44px;
+  overflow-y: auto;
+  border-right: 1px solid var(--rule);
+  background:
+    /* Subtle ruled lines */
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 37px,
+      var(--rule-light) 37px,
+      var(--rule-light) 38px
+    ),
+    var(--paper);
+  user-select: text;
+  position: relative;
+}
+/* Warm vignette at top of passage */
+#passage-panel::before {
+  content: '';
+  position: sticky; top: 0; left: 0; right: 0; height: 24px;
+  background: linear-gradient(180deg, var(--paper) 0%, transparent 100%);
+  z-index: 2; pointer-events: none; display: block;
+}
+#passage-panel h2 {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  margin-bottom: 28px;
+  color: var(--ink);
+  border-bottom: 2px solid var(--rule);
+  padding-bottom: 14px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  user-select: none;
+}
+#passage-content { line-height: 2.15; padding-top: 4px; }
+#passage-content p {
+  margin-bottom: 18px; text-indent: 2em;
+  font-size: 19px; color: var(--ink);
+}
+/* First paragraph drop-cap style */
+#passage-content p:first-child::first-letter {
+  font-family: var(--font-serif);
+  font-size: 2.8em; float: left; line-height: 0.85;
+  padding-right: 6px; padding-top: 2px;
+  color: var(--vermillion); font-weight: 700;
+}
+
+.marked-word {
+  background: linear-gradient(180deg, transparent 58%, var(--amber-light) 58%);
+  border-radius: 1px;
+  padding: 0 3px;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s;
+  font-weight: 500;
+  border-bottom: 1.5px solid var(--amber);
+}
+.marked-word:hover {
+  background: linear-gradient(180deg, transparent 45%, var(--amber) 45%);
+  border-bottom-color: #b8861e;
+}
+.marked-word .w-num {
+  font-size: 10px; color: #8b6914; vertical-align: super;
+  font-weight: 700; margin-left: 1px;
+}
+
+/* ========== Questions Panel — editorial cards ========== */
+#questions-panel {
+  flex: 1; padding: 40px 32px; overflow-y: auto;
+  background: var(--white);
+  user-select: text;
+  border-left: 1px solid transparent;
+}
+#questions-panel h2 {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  margin-bottom: 28px;
+  color: var(--ink);
+  border-bottom: 2px solid var(--rule);
+  padding-bottom: 14px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  user-select: none;
+}
+
+.q-top-row {
+  display: flex; justify-content: flex-end; margin-bottom: 20px; gap: 10px;
+  user-select: none;
+}
+.q-top-row button {
+  padding: 8px 20px;
+  border: 1.5px solid var(--rule);
+  background: var(--white);
+  color: var(--ink-soft);
+  border-radius: var(--radius-sm);
+  font-size: 13px; cursor: pointer;
+  transition: all 0.2s ease;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  font-family: var(--font-sans);
+}
+.q-top-row button:hover {
+  border-color: var(--ink-muted);
+  color: var(--ink);
+  background: var(--paper-warm);
+}
+.q-top-row button.active {
+  background: var(--navy);
+  color: #fff;
+  border-color: var(--navy);
+}
+
+.question-card {
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  padding: 22px 26px;
+  margin-bottom: 18px;
+  transition: all 0.25s ease;
+  position: relative;
+  /* Subtle left accent */
+  border-left: 3px solid transparent;
+}
+.question-card:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--rule);
+  border-left-color: var(--amber);
+}
+.question-card:nth-child(2) { animation: cardIn 0.4s ease both; }
+.question-card:nth-child(3) { animation: cardIn 0.4s 0.06s ease both; }
+.question-card:nth-child(4) { animation: cardIn 0.4s 0.12s ease both; }
+.question-card:nth-child(5) { animation: cardIn 0.4s 0.18s ease both; }
+.question-card:nth-child(6) { animation: cardIn 0.4s 0.24s ease both; }
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.q-header { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 12px; }
+.q-num {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-serif);
+  font-weight: 700; font-size: 15px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  letter-spacing: 0;
+}
+.q-sentence { flex: 1; font-size: 17px; line-height: 1.85; padding-top: 3px; color: var(--ink); }
+.q-word-test {
+  font-weight: 700; color: var(--vermillion);
+  border-bottom: 2px wavy var(--vermillion);
+  padding: 0 2px;
+}
+
+.q-options {
+  display: flex; flex-wrap: wrap; gap: 9px; margin: 14px 0 0 48px;
+}
+.q-opt {
+  padding: 8px 20px;
+  border: 1.5px solid var(--rule);
+  border-radius: 24px;
+  font-size: 14px; cursor: pointer; transition: all 0.2s ease;
+  background: var(--paper);
+  user-select: none;
+  font-weight: 500;
+  color: var(--ink-soft);
+  letter-spacing: 0.02em;
+}
+.q-opt:hover {
+  border-color: var(--navy);
+  background: var(--navy-pale);
+  color: var(--navy);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+.q-opt.selected {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(44,68,96,0.25);
+}
+.q-opt.reveal-correct {
+  border-color: #3d8b5e; background: #e8f4ed; color: #2a6040;
+}
+.q-opt.reveal-wrong {
+  border-color: var(--vermillion); background: #fef5f3; color: #a03a2a; opacity: 0.65;
+}
+.q-opt.show-answer { pointer-events: none; }
+
+.q-action-row {
+  display: flex; gap: 10px; margin: 14px 0 0 48px;
+  user-select: none; align-items: center;
+}
+.q-explain-btn {
+  padding: 7px 20px;
+  border: 1.5px solid var(--navy);
+  color: var(--navy);
+  border-radius: var(--radius-sm);
+  font-size: 13px; cursor: pointer; transition: all 0.2s ease;
+  background: var(--white);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  font-family: var(--font-sans);
+}
+.q-explain-btn:hover {
+  background: var(--navy);
+  color: #fff;
+}
+.q-explain-btn.open {
+  background: var(--navy);
+  color: #fff;
+}
+
+.q-explanation {
+  margin: 14px 0 0 48px;
+  padding: 18px 22px;
+  background: var(--navy-pale);
+  border-left: 4px solid var(--navy);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  display: none;
+  font-size: 15px; line-height: 1.85; color: var(--ink-soft);
+  overflow: hidden;
+  animation: revealIn 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.q-explanation.open { display: block; }
+.q-explanation .exp-row { margin-bottom: 6px; }
+.q-explanation .exp-label {
+  font-weight: 700; color: var(--navy);
+  font-family: var(--font-serif); letter-spacing: 0.02em;
+}
+.q-explanation .exp-divider {
+  margin: 12px 0; border: none;
+  border-top: 1px dashed var(--rule);
+}
+
+@keyframes revealIn {
+  from { opacity: 0; max-height: 0; transform: translateY(-6px); }
+  to   { opacity: 1; max-height: 500px; transform: translateY(0); }
+}
+
+/* ========== Canvas Overlay ========== */
+#drawing-canvas {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 50;
+}
+#drawing-canvas.active { pointer-events: auto; cursor: crosshair; }
+
+/* ========== Word Tooltip — refined floating card ========== */
+#word-tooltip {
+  position: fixed; z-index: 300; pointer-events: none;
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
+  box-shadow: var(--shadow-lg);
+  font-size: 14px; line-height: 1.75; max-width: 300px;
+  display: none;
+  /* Subtle top accent */
+  border-top: 3px solid var(--vermillion);
+}
+#word-tooltip .wt-word {
+  font-family: var(--font-serif);
+  font-weight: 700; color: var(--ink); font-size: 18px;
+  letter-spacing: 0.03em;
+}
+#word-tooltip .wt-phonetic {
+  color: var(--ink-muted); font-size: 12px; margin-left: 6px;
+  font-family: var(--font-mono);
+}
+#word-tooltip .wt-pos {
+  color: var(--vermillion); font-weight: 600; font-size: 12px;
+  margin-top: 4px; text-transform: uppercase; letter-spacing: 0.05em;
+}
+#word-tooltip .wt-meaning { color: var(--ink); margin-top: 6px; }
+#word-tooltip .wt-collocation {
+  color: var(--ink-muted); font-size: 13px; margin-top: 4px;
+  border-top: 1px solid var(--rule-light); padding-top: 4px;
+}
+#word-tooltip .wt-hint { color: var(--ink-muted); font-style: italic; }
+
+/* ========== Memo — refined sticky note ========== */
+.memo-note {
+  position: fixed; z-index: 200;
+  width: 220px; min-height: 140px;
+  background: #fffef7;
+  border: 1px solid #d9cd9c;
+  border-radius: 4px;
+  box-shadow: 0 6px 20px rgba(28,24,20,0.12), 0 1px 3px rgba(28,24,20,0.06);
+  padding: 14px 16px;
+  font-size: 13px; line-height: 1.7;
+  cursor: move; resize: both; overflow: hidden;
+  animation: memoPop 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.memo-note::after {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, var(--amber) 0%, var(--vermillion) 100%);
+  border-radius: 4px 4px 0 0;
+}
+.memo-note .memo-topbar {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 10px; cursor: move; user-select: none;
+}
+.memo-note .memo-topbar span {
+  font-size: 10px; color: #8b6914; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.08em;
+}
+.memo-note .memo-close {
+  cursor: pointer; font-size: 15px; color: #b8960c; line-height: 1;
+  background: none; border: none; padding: 2px 6px; border-radius: 3px;
+  transition: all 0.15s;
+}
+.memo-note .memo-close:hover { background: #fef3c7; color: #8b6914; }
+.memo-note .memo-content {
+  outline: none; min-height: 80px; word-break: break-word;
+  cursor: text; font-size: 13px; color: var(--ink-soft);
+  font-family: var(--font-sans);
+}
+.memo-note .memo-content:empty::before {
+  content: '写点笔记...';
+  color: #d4be7d;
+  font-style: italic;
+}
+
+@keyframes memoPop {
+  from { opacity: 0; transform: scale(0.92); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* Adding memo indicator */
+body.adding-memo { cursor: cell; }
+body.adding-memo::after {
+  content: '点击页面任意位置放置便签 · Esc 取消';
+  position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+  background: var(--ink); color: var(--paper);
+  padding: 10px 24px; border-radius: 6px;
+  font-size: 13px; z-index: 500; pointer-events: none;
+  box-shadow: var(--shadow-lg);
+  font-family: var(--font-sans);
+  letter-spacing: 0.03em;
+  border: 1px solid rgba(255,255,255,0.15);
+}
+
+/* ========== Highlight & Underline ========== */
+.hl-yellow {
+  background: linear-gradient(180deg, transparent 40%, #f0d78c 40%);
+  border-radius: 1px; padding: 0 2px;
+}
+.hl-blue {
+  background: linear-gradient(180deg, transparent 40%, #93c5e8 40%);
+  border-radius: 1px; padding: 0 2px;
+}
+.hl-pink {
+  background: linear-gradient(180deg, transparent 40%, #e8b4c4 40%);
+  border-radius: 1px; padding: 0 2px;
+}
+.ul-solid {
+  text-decoration: underline;
+  text-decoration-color: var(--vermillion);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+}
+.ul-wavy {
+  text-decoration: underline;
+  text-decoration-style: wavy;
+  text-decoration-color: var(--vermillion);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+}
+
+/* Eraser mode */
+body.erasing .hl-yellow,
+body.erasing .hl-blue,
+body.erasing .hl-pink,
+body.erasing .ul-solid,
+body.erasing .ul-wavy {
+  cursor: pointer;
+  outline: 2px dashed rgba(196,84,60,0.35);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* ========== Scrollbar — refined ========== */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--rule); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--ink-muted); }
+
+/* ========== Print ========== */
+@media print {
+  #toolbar, #drawing-canvas, .memo-note, #word-tooltip, body::before { display: none !important; }
+  body { background: #fff; font-size: 14px; }
+  #passage-panel { background: #fff; }
+  #questions-panel { background: #fff; }
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div id="header">
+  <span class="htitle" id="header-title">课堂词汇辨析讲题</span>
+  <span class="hbadge" id="header-badge">词汇正误判断</span>
+</div>
+
+<!-- Main Layout -->
+<div id="main">
+
+  <!-- Toolbar -->
+  <div id="toolbar">
+    <div class="tool-group-label">批注</div>
+    <div class="tool-group">
+      <button class="tool-btn" data-tool="highlight" title="高亮 (H)">
+        <span class="t-icon">◈</span><span class="t-label">高亮</span>
+        <span class="sub-opts" id="sub-hl-color">
+          <span class="sub-color c-yellow sel" data-color="yellow" title="琥珀"></span>
+          <span class="sub-color c-blue" data-color="blue" title="水色"></span>
+          <span class="sub-color c-pink" data-color="pink" title="茜色"></span>
+        </span>
+      </button>
+      <button class="tool-btn" data-tool="underline" title="下划线 (U)">
+        <span class="t-icon">⌒</span><span class="t-label">下划线</span>
+        <span class="sub-opts" id="sub-ul-style">
+          <span class="sub-line solid sel" data-style="solid" title="实线">─</span>
+          <span class="sub-line wavy" data-style="wavy" title="波浪线">⌇</span>
+        </span>
+      </button>
+      <button class="tool-btn" data-tool="pen" title="画笔 (P)">
+        <span class="t-icon">✎</span><span class="t-label">画笔</span>
+        <span class="sub-opts" id="sub-pen">
+          <span class="pen-dot black sel" data-pen-color="black" title="墨黑"></span>
+          <span class="pen-dot red" data-pen-color="red" title="朱红"></span>
+          <input type="range" class="pen-size" min="2" max="12" value="4" title="粗细">
+        </span>
+      </button>
+      <button class="tool-btn" data-tool="eraser" title="橡皮擦 (E)">
+        <span class="t-icon">⌫</span><span class="t-label">橡皮擦</span>
+      </button>
+    </div>
+    <div class="tool-divider"></div>
+    <button class="tool-btn danger" data-tool="clear-all" title="清除全部批注">
+      <span class="t-icon">✕</span><span class="t-label">清空</span>
+    </button>
+    <div class="tool-divider"></div>
+    <div class="tool-group-label">辅助</div>
+    <button class="tool-btn" data-tool="add-memo" title="新增便签">
+      <span class="t-icon">◻</span><span class="t-label">便签</span>
+    </button>
+    <button class="tool-btn" data-tool="toggle-dict" title="切换释义触发">
+      <span class="t-icon">⚑</span><span class="t-label" id="dict-mode-label">单击释义</span>
+    </button>
+  </div>
+
+  <!-- Content -->
+  <div id="content-area">
+    <!-- Passage Panel -->
+    <div id="passage-panel">
+      <h2>阅读原文</h2>
+      <div id="passage-content"></div>
+    </div>
+
+    <!-- Questions Panel -->
+    <div id="questions-panel">
+      <h2>词汇判断题</h2>
+      <div id="questions-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Drawing Canvas -->
+<canvas id="drawing-canvas"></canvas>
+
+<!-- Word Definition Tooltip -->
+<div id="word-tooltip"></div>
+
+<!-- ==================== COURSE DATA ==================== -->
+<script>
+const COURSE_DATA = {
+  meta: {
+    title: "课堂词汇辨析讲题",
+    subject: "语文·词汇正误判断",
+    badge: "词汇正误判断"
+  },
+  passage: [
+    { id: "p1", text: "在这个快节奏的时代，许多人开始怀念那种悠闲的生活方式。" },
+    { id: "p2", text: "清晨的阳光透过窗帘洒进房间，给人一种温暖而舒适的感觉。" },
+    { id: "p3", text: "我们应该珍惜眼前的美好，不要总是抱怨生活的不如意。" },
+    { id: "p4", text: "通过不断学习和积累，他才得以在竞争激烈的环境中脱颖而出。" }
+  ],
+  questions: [
+    { id: 1, paragraphIndex: 0, wordUnderTest: "悠闲",
+      sentence: "在这个快节奏的时代，许多人开始怀念那种【悠闲】的生活方式。",
+      options: ["改为「休闲」", "改为「幽闲」", "删除", "无需修改"], correctIndex: 3,
+      explanation: { correctWord: "悠闲（无需修改）", errorReason: "「悠闲」意为闲适自得、从容不迫，用来形容生活方式完全正确。", analysis: "「休闲」侧重工作之余的休息放松，偏重时间概念；「悠闲」侧重心境从容、不慌不忙，更贴合语境中「怀念」的情感色彩。" } },
+    { id: 2, paragraphIndex: 0, wordUnderTest: "快节奏",
+      sentence: "在这个【快节奏】的时代，许多人开始怀念那种悠闲的生活方式。",
+      options: ["改为「快节拍」", "改为「快步伐」", "删除", "无需修改"], correctIndex: 3,
+      explanation: { correctWord: "快节奏（无需修改）", errorReason: "「快节奏」是常用搭配，形容生活、工作等速度快、紧张忙碌的状态。", analysis: "「节拍」多用于音乐领域；「步伐」指脚步的大小快慢。形容时代特征时用「快节奏」。" } },
+    { id: 3, paragraphIndex: 1, wordUnderTest: "洒",
+      sentence: "清晨的阳光透过窗帘【洒】进房间，给人一种温暖而舒适的感觉。",
+      options: ["改为「射」", "改为「照」", "删除", "无需修改"], correctIndex: 3,
+      explanation: { correctWord: "洒（无需修改）", errorReason: "「洒」用于阳光很贴切，有散布、散落之意，写出阳光柔和地照入房间的画面。", analysis: "「射」强调光线直射、强烈；「照」为通用词，表意平淡。「洒」具有文学色彩，更富画面感。" } },
+    { id: 4, paragraphIndex: 2, wordUnderTest: "抱怨",
+      sentence: "我们应该珍惜眼前的美好，不要总是【抱怨】生活的不如意。",
+      options: ["改为「报怨」", "改为「埋怨」", "删除", "无需修改"], correctIndex: 3,
+      explanation: { correctWord: "抱怨（无需修改）", errorReason: "「抱怨」意为心中不满、诉说别人不对，此处用法正确。", analysis: "「报怨」古义指报复仇怨，现代汉语极少用；「埋怨」与「抱怨」近义但语气稍轻。此处「抱怨」更自然。" } },
+    { id: 5, paragraphIndex: 3, wordUnderTest: "脱颖而出",
+      sentence: "通过不断学习和积累，他才得以在竞争激烈的环境中【脱颖而出】。",
+      options: ["改为「脱颍而出」", "改为「锋芒毕露」", "删除", "无需修改"], correctIndex: 3,
+      explanation: { correctWord: "脱颖而出（无需修改）", errorReason: "「脱颖而出」出自《史记》，比喻人的才能全部显露出来。", analysis: "「颖」勿误写为「颍」（水名）；「锋芒毕露」带贬义，而「脱颖而出」为褒义，符合正面语境。" } }
+  ],
+  glossary: {
+    "悠闲": { phonetic: "yōu xián", pos: "形容词", meaning: "闲适自得，从容不迫", collocation: "生活悠闲、神态悠闲" },
+    "快节奏": { phonetic: "kuài jié zòu", pos: "名词/形容词", meaning: "形容生活、工作等速度快、紧张忙碌", collocation: "快节奏生活、快节奏工作" },
+    "洒": { phonetic: "sǎ", pos: "动词", meaning: "（光线、液体等）散布落下", collocation: "阳光洒满、洒水" },
+    "抱怨": { phonetic: "bào yuàn", pos: "动词", meaning: "心中不满，诉说别人不对", collocation: "抱怨不停、满腹抱怨" },
+    "脱颖而出": { phonetic: "tuō yǐng ér chū", pos: "成语", meaning: "比喻有才能的人终能显露自己", collocation: "脱颖而出、崭露头角" },
+    "怀念": { phonetic: "huái niàn", pos: "动词", meaning: "深情地思念、追想", collocation: "怀念过去、深切怀念" },
+    "珍惜": { phonetic: "zhēn xī", pos: "动词", meaning: "非常看重、爱惜", collocation: "珍惜时间、珍惜眼前" },
+    "积累": { phonetic: "jī lěi", pos: "动词/名词", meaning: "逐渐聚集、积攒", collocation: "积累经验、知识积累" }
+  }
+};
+</script>
+
+<script>
+// ==================== APP STATE ====================
+const state = {
+  currentTool: null, hlColor: 'yellow', ulStyle: 'solid', penColor: 'black', penSize: 4,
+  dictMode: 'click', drawingPaths: [], currentPath: null, isDrawing: false,
+  longPressTimer: null, memos: [], expandedQuestion: null, showAnswers: false,
+  studentAnswers: {}
+};
+
+// ==================== DOM REFS ====================
+const canvas = document.getElementById('drawing-canvas');
+const ctx = canvas.getContext('2d');
+const tooltip = document.getElementById('word-tooltip');
+const toolbar = document.getElementById('toolbar');
+const passageContent = document.getElementById('passage-content');
+const questionsList = document.getElementById('questions-list');
+const headerTitle = document.getElementById('header-title');
+const headerBadge = document.getElementById('header-badge');
+const dictModeLabel = document.getElementById('dict-mode-label');
+
+// ==================== INIT ====================
+function init() {
+  headerTitle.textContent = COURSE_DATA.meta.title;
+  headerBadge.textContent = COURSE_DATA.meta.badge;
+  renderPassage();
+  renderQuestions();
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+  document.addEventListener('mousedown', onMouseDown);
+  document.addEventListener('mousemove', onMouseMove);
+  document.addEventListener('mouseup', onMouseUp);
+  document.addEventListener('keydown', onKeyDown);
+  document.addEventListener('click', onDocumentClick);
+}
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  redrawAllPaths();
+}
+
+// ==================== RENDER PASSAGE ====================
+function renderPassage() {
+  passageContent.innerHTML = '';
+  COURSE_DATA.passage.forEach((para, pIdx) => {
+    const p = document.createElement('p');
+    p.dataset.paraIndex = pIdx;
+    const marks = COURSE_DATA.questions
+      .filter(q => q.paragraphIndex === pIdx)
+      .sort((a, b) => para.text.indexOf(a.wordUnderTest) - para.text.indexOf(b.wordUnderTest));
+    let html = para.text;
+    marks.forEach(q => {
+      const escaped = q.wordUnderTest.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      html = html.replace(new RegExp(escaped, 'g'),
+        `<span class="marked-word" data-word-id="${q.id}" data-word="${q.wordUnderTest}">${q.wordUnderTest}<sup class="w-num">${q.id}</sup></span>`);
+    });
+    p.innerHTML = html;
+    passageContent.appendChild(p);
+  });
+}
+
+// ==================== RENDER QUESTIONS ====================
+function renderQuestions() {
+  questionsList.innerHTML = '';
+  const topRow = document.createElement('div'); topRow.className = 'q-top-row';
+  const resetBtn = document.createElement('button'); resetBtn.textContent = '重置选择';
+  resetBtn.addEventListener('click', resetAllSelections);
+  const revealBtn = document.createElement('button');
+  revealBtn.textContent = state.showAnswers ? '隐藏答案' : '显示答案';
+  revealBtn.className = state.showAnswers ? 'active' : '';
+  revealBtn.addEventListener('click', toggleAllAnswers);
+  topRow.appendChild(resetBtn); topRow.appendChild(revealBtn);
+  questionsList.appendChild(topRow);
+
+  COURSE_DATA.questions.forEach(q => {
+    const card = document.createElement('div');
+    card.className = 'question-card'; card.dataset.questionId = q.id;
+    card.innerHTML = `<div class="q-header"><span class="q-num">${q.id}</span><span class="q-sentence">${q.sentence.replace(/【(.*?)】/g, '<span class="q-word-test">$1</span>')}</span></div><div class="q-options"></div><div class="q-action-row"><button class="q-explain-btn" data-qid="${q.id}">解析</button></div><div class="q-explanation" id="exp-${q.id}"><div class="exp-row"><span class="exp-label">正确用词</span>　${q.explanation.correctWord}</div><div class="exp-row"><span class="exp-label">错误原因</span>　${q.explanation.errorReason}</div><hr class="exp-divider"><div class="exp-row"><span class="exp-label">词汇辨析</span>　${q.explanation.analysis}</div></div>`;
+    const optsRow = card.querySelector('.q-options');
+    const selectedIdx = state.studentAnswers[q.id];
+    q.options.forEach((opt, oIdx) => {
+      const optEl = document.createElement('span'); optEl.className = 'q-opt';
+      if (state.showAnswers) { optEl.classList.add('show-answer'); optEl.classList.add(oIdx === q.correctIndex ? 'reveal-correct' : 'reveal-wrong'); }
+      if (selectedIdx === oIdx) optEl.classList.add('selected');
+      optEl.textContent = String.fromCharCode(65 + oIdx) + '. ' + opt;
+      optEl.addEventListener('click', (e) => { e.stopPropagation(); handleOptionClick(q.id, oIdx); });
+      optsRow.appendChild(optEl);
+    });
+    const explainBtn = card.querySelector('.q-explain-btn');
+    if (state.expandedQuestion === q.id) { explainBtn.classList.add('open'); explainBtn.textContent = '收起解析'; card.querySelector('.q-explanation').classList.add('open'); }
+    explainBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleExplanation(q.id); });
+    questionsList.appendChild(card);
+  });
+}
+
+function handleOptionClick(qId, oIdx) {
+  if (state.showAnswers) return;
+  const prev = state.studentAnswers[qId];
+  if (prev === oIdx) { delete state.studentAnswers[qId]; } else { state.studentAnswers[qId] = oIdx; }
+  const card = document.querySelector(`.question-card[data-question-id="${qId}"]`);
+  if (!card) return;
+  card.querySelectorAll('.q-opt').forEach((opt, i) => { opt.classList.toggle('selected', i === state.studentAnswers[qId]); });
+}
+
+function resetAllSelections() {
+  state.studentAnswers = {};
+  document.querySelectorAll('.q-opt.selected').forEach(el => el.classList.remove('selected'));
+}
+
+// ==================== TOOLBAR ====================
+toolbar.addEventListener('click', function(e) {
+  const btn = e.target.closest('.tool-btn'); if (!btn) return;
+  const tool = btn.dataset.tool;
+  if (e.target.classList.contains('sub-color')) { selectHlColor(e.target.dataset.color); return; }
+  if (e.target.classList.contains('sub-line')) { selectUlStyle(e.target.dataset.style); return; }
+  if (e.target.classList.contains('pen-dot')) { selectPenColor(e.target.dataset.penColor); return; }
+  if (e.target.classList.contains('pen-size') || e.target.tagName === 'INPUT') { e.stopPropagation(); return; }
+  if (tool === 'clear-all') { clearAllAnnotations(); return; }
+  if (tool === 'add-memo') { startAddMemo(); return; }
+  if (tool === 'toggle-dict') { state.dictMode = state.dictMode === 'click' ? 'longpress' : 'click'; dictModeLabel.textContent = state.dictMode === 'click' ? '单击释义' : '长按释义'; return; }
+  if (state.currentTool === tool) { deselectAllTools(); } else { selectTool(tool); }
+});
+
+const penSizeSlider = document.querySelector('.pen-size');
+penSizeSlider.addEventListener('input', function() { state.penSize = parseInt(this.value); });
+penSizeSlider.addEventListener('click', function(e) { e.stopPropagation(); });
+
+function selectTool(tool) { state.currentTool = tool; updateToolbarUI(); updateCursor(); canvas.classList.toggle('active', tool === 'pen'); document.body.classList.toggle('erasing', tool === 'eraser'); }
+function deselectAllTools() { state.currentTool = null; updateToolbarUI(); updateCursor(); canvas.classList.remove('active'); document.body.classList.remove('erasing'); }
+function updateToolbarUI() {
+  document.querySelectorAll('.tool-btn').forEach(b => b.classList.toggle('active', b.dataset.tool === state.currentTool));
+  document.querySelectorAll('#sub-hl-color .sub-color').forEach(el => el.classList.toggle('sel', el.dataset.color === state.hlColor));
+  document.querySelectorAll('#sub-ul-style .sub-line').forEach(el => el.classList.toggle('sel', el.dataset.style === state.ulStyle));
+  document.querySelectorAll('#sub-pen .pen-dot').forEach(el => el.classList.toggle('sel', el.dataset.penColor === state.penColor));
+  penSizeSlider.value = state.penSize;
+}
+function selectHlColor(color) { state.hlColor = color; updateToolbarUI(); }
+function selectUlStyle(style) { state.ulStyle = style; updateToolbarUI(); }
+function selectPenColor(color) { state.penColor = color; updateToolbarUI(); }
+function updateCursor() { document.body.classList.remove('adding-memo'); document.body.style.cursor = ''; if (state.currentTool === 'pen') document.body.style.cursor = 'crosshair'; }
+
+// ==================== HIGHLIGHT & UNDERLINE ====================
+function applyAnnotation(type) {
+  const selection = document.getSelection();
+  if (selection.isCollapsed || selection.rangeCount === 0) return;
+  const range = selection.getRangeAt(0);
+  const ancestor = range.commonAncestorContainer;
+  const inContent = ancestor.nodeType === Node.TEXT_NODE ? !!(ancestor.parentElement?.closest('#passage-panel, #questions-panel')) : !!(ancestor.closest?.('#passage-panel, #questions-panel'));
+  if (!inContent) return;
+  const span = document.createElement('span');
+  span.className = type === 'highlight' ? 'hl-' + state.hlColor : 'ul-' + state.ulStyle;
+  try { range.surroundContents(span); } catch (e) { const frag = range.extractContents(); span.appendChild(frag); range.insertNode(span); }
+  selection.removeAllRanges();
+}
+
+// ==================== FREE DRAWING ====================
+function getPos(e) { return { x: e.clientX, y: e.clientY }; }
+function startDrawing(e) { if (state.currentTool !== 'pen') return; state.isDrawing = true; state.currentPath = { points: [getPos(e)], color: state.penColor, size: state.penSize }; }
+function continueDrawing(e) { if (!state.isDrawing || state.currentTool !== 'pen') return; state.currentPath.points.push(getPos(e)); drawPath(state.currentPath); }
+function finishDrawing() { if (!state.isDrawing) return; state.isDrawing = false; if (state.currentPath && state.currentPath.points.length > 0) state.drawingPaths.push(state.currentPath); state.currentPath = null; }
+function drawPath(path) {
+  const c = path.color === 'red' ? '#c4543c' : '#1c1814';
+  if (path.points.length < 2) { const p = path.points[0]; ctx.beginPath(); ctx.arc(p.x, p.y, path.size/2, 0, Math.PI*2); ctx.fillStyle = c; ctx.fill(); return; }
+  ctx.beginPath(); ctx.moveTo(path.points[0].x, path.points[0].y);
+  for (let i = 1; i < path.points.length; i++) ctx.lineTo(path.points[i].x, path.points[i].y);
+  ctx.strokeStyle = c; ctx.lineWidth = path.size; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
+}
+function redrawAllPaths() { ctx.clearRect(0, 0, canvas.width, canvas.height); state.drawingPaths.forEach(drawPath); }
+
+// ==================== ERASER ====================
+function eraseAtPoint(e) {
+  if (state.currentTool !== 'eraser') return;
+  const pos = getPos(e);
+  for (let i = state.drawingPaths.length - 1; i >= 0; i--) {
+    for (const pt of state.drawingPaths[i].points) {
+      if (Math.hypot(pt.x - pos.x, pt.y - pos.y) < 16) { state.drawingPaths.splice(i, 1); redrawAllPaths(); return; }
+    }
+  }
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  if (el) { const ann = el.closest('.hl-yellow, .hl-blue, .hl-pink, .ul-solid, .ul-wavy'); if (ann) { unwrapAnnotation(ann); } }
+}
+function unwrapAnnotation(el) { const parent = el.parentNode; while (el.firstChild) parent.insertBefore(el.firstChild, el); parent.removeChild(el); }
+function clearAllAnnotations() {
+  if (!confirm('确定要清除所有批注吗？（此操作不可撤销）')) return;
+  state.drawingPaths = []; ctx.clearRect(0, 0, canvas.width, canvas.height);
+  document.querySelectorAll('.hl-yellow, .hl-blue, .hl-pink, .ul-solid, .ul-wavy').forEach(unwrapAnnotation);
+  document.querySelectorAll('.memo-note').forEach(el => el.remove()); state.memos = [];
+}
+
+// ==================== EXPLANATIONS ====================
+function toggleExplanation(qId) {
+  const prev = state.expandedQuestion; state.expandedQuestion = (prev === qId) ? null : qId;
+  document.querySelectorAll('.q-explanation').forEach(el => { const id = parseInt(el.id.replace('exp-', '')); el.classList.toggle('open', id === state.expandedQuestion); });
+  document.querySelectorAll('.q-explain-btn').forEach(btn => { const qid = parseInt(btn.dataset.qid); btn.classList.toggle('open', qid === state.expandedQuestion); btn.textContent = (qid === state.expandedQuestion) ? '收起解析' : '解析'; });
+  if (state.expandedQuestion) { const el = document.getElementById('exp-' + state.expandedQuestion); if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100); }
+}
+function toggleAllAnswers() {
+  state.showAnswers = !state.showAnswers;
+  const topBtns = document.querySelectorAll('.q-top-row button');
+  if (topBtns.length >= 2) { topBtns[1].textContent = state.showAnswers ? '隐藏答案' : '显示答案'; topBtns[1].className = state.showAnswers ? 'active' : ''; }
+  document.querySelectorAll('.question-card').forEach(card => {
+    const qId = parseInt(card.dataset.questionId); const q = COURSE_DATA.questions.find(q => q.id === qId); if (!q) return;
+    card.querySelectorAll('.q-opt').forEach((opt, oIdx) => { opt.classList.toggle('show-answer', state.showAnswers); if (state.showAnswers) { opt.classList.add(oIdx === q.correctIndex ? 'reveal-correct' : 'reveal-wrong'); } else { opt.classList.remove('reveal-correct', 'reveal-wrong'); } });
+  });
+}
+
+// ==================== MEMO ====================
+let isAddingMemo = false;
+function startAddMemo() { isAddingMemo = true; document.body.classList.add('adding-memo'); deselectAllTools(); }
+function placeMemo(x, y) {
+  if (!isAddingMemo) return; isAddingMemo = false; document.body.classList.remove('adding-memo');
+  const memo = document.createElement('div'); memo.className = 'memo-note';
+  memo.style.left = Math.min(x, window.innerWidth - 240) + 'px'; memo.style.top = Math.min(y, window.innerHeight - 170) + 'px';
+  memo.innerHTML = `<div class="memo-topbar"><span>便签</span><button class="memo-close">✕</button></div><div class="memo-content" contenteditable="true"></div>`;
+  memo.querySelector('.memo-close').addEventListener('click', () => { memo.remove(); state.memos = state.memos.filter(m => m.el !== memo); });
+  let dragging = false, sx, sy, ox, oy;
+  memo.addEventListener('mousedown', (e) => { if (e.target.contentEditable === 'true' || e.target.classList.contains('memo-close')) return; dragging = true; sx = e.clientX; sy = e.clientY; ox = parseInt(memo.style.left); oy = parseInt(memo.style.top); e.preventDefault(); });
+  document.addEventListener('mousemove', (e) => { if (!dragging) return; memo.style.left = (ox + e.clientX - sx) + 'px'; memo.style.top = (oy + e.clientY - sy) + 'px'; });
+  document.addEventListener('mouseup', () => { dragging = false; });
+  document.body.appendChild(memo); state.memos.push({ el: memo }); memo.querySelector('.memo-content').focus();
+}
+
+// ==================== WORD TOOLTIP ====================
+function showTooltip(word, x, y) {
+  const entry = COURSE_DATA.glossary[word];
+  if (!entry) { tooltip.innerHTML = `<div class="wt-hint">暂无「${word}」的释义数据</div>`; }
+  else { tooltip.innerHTML = `<div><span class="wt-word">${word}</span><span class="wt-phonetic">${entry.phonetic}</span></div><div class="wt-pos">${entry.pos}</div><div class="wt-meaning">${entry.meaning}</div><div class="wt-collocation">${entry.collocation}</div>`; }
+  tooltip.style.display = 'block';
+  const pad = 14; let left = x + pad, top = y + pad; const rect = tooltip.getBoundingClientRect();
+  if (left + rect.width > window.innerWidth - pad) left = x - rect.width - pad;
+  if (top + rect.height > window.innerHeight - pad) top = y - rect.height - pad;
+  if (left < pad) left = pad; if (top < pad) top = pad;
+  tooltip.style.left = left + 'px'; tooltip.style.top = top + 'px';
+}
+function hideTooltip() { tooltip.style.display = 'none'; }
+function getWordAtPoint(e) {
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  if (el) { const marked = el.closest('.marked-word'); if (marked) return marked.dataset.word; const qWord = el.closest('.q-word-test'); if (qWord) return qWord.textContent; }
+  if (document.caretRangeFromPoint) {
+    const range = document.caretRangeFromPoint(e.clientX, e.clientY); if (!range) return null;
+    const node = range.startContainer; if (node.nodeType !== Node.TEXT_NODE) return null;
+    const text = node.textContent; let s = range.startOffset, e2 = range.startOffset;
+    while (s > 0 && /[一-鿿\w]/.test(text[s-1])) s--;
+    while (e2 < text.length && /[一-鿿\w]/.test(text[e2])) e2++;
+    const word = text.slice(s, e2).trim(); if (!word || word.length > 10) return null;
+    if (COURSE_DATA.glossary[word]) return word;
+    if (/[一-鿿]/.test(word) && word.length >= 2) { for (let len = Math.min(word.length,4); len >= 1; len--) { for (let i = 0; i <= word.length-len; i++) { const sub = word.slice(i,i+len); if (COURSE_DATA.glossary[sub]) return sub; } } }
+    return word;
+  }
+  return null;
+}
+
+// ==================== EVENT HANDLERS ====================
+function onMouseDown(e) {
+  if (e.target.closest('#toolbar, .memo-note, button')) return;
+  if (isAddingMemo) { placeMemo(e.clientX, e.clientY); return; }
+  if (state.currentTool === 'pen') { startDrawing(e); return; }
+  if (state.currentTool === 'eraser') { eraseAtPoint(e); return; }
+  if (state.dictMode === 'longpress') { state.longPressTimer = setTimeout(() => { const word = getWordAtPoint(e); if (word) showTooltip(word, e.clientX, e.clientY); }, 500); }
+}
+function onMouseMove(e) {
+  if (state.isDrawing) { continueDrawing(e); return; }
+  if (state.currentTool === 'eraser' && e.buttons === 1) { eraseAtPoint(e); return; }
+  if (state.longPressTimer && (e.movementX**2 + e.movementY**2) > 25) { clearTimeout(state.longPressTimer); state.longPressTimer = null; }
+}
+function onMouseUp(e) {
+  if (state.isDrawing) { finishDrawing(); return; }
+  if (state.longPressTimer) { clearTimeout(state.longPressTimer); state.longPressTimer = null; }
+  if (e.target.closest('#toolbar, button')) return;
+  if (state.currentTool === 'pen' || state.currentTool === 'eraser') return;
+  if (state.currentTool === 'highlight' || state.currentTool === 'underline') { setTimeout(() => { const sel = document.getSelection(); if (!sel.isCollapsed && sel.rangeCount > 0) applyAnnotation(state.currentTool); }, 10); }
+}
+function onDocumentClick(e) {
+  if (state.dictMode === 'click' && !e.target.closest('#toolbar, button, .memo-note') && state.currentTool !== 'pen' && state.currentTool !== 'eraser' && !isAddingMemo) { const word = getWordAtPoint(e); if (word) { showTooltip(word, e.clientX, e.clientY); } else { hideTooltip(); } }
+  else { hideTooltip(); }
+}
+
+// ==================== KEYBOARD ====================
+function onKeyDown(e) {
+  if (e.target.contentEditable === 'true' || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  switch (e.key.toLowerCase()) {
+    case 'h': selectTool('highlight'); break;
+    case 'u': selectTool('underline'); break;
+    case 'p': selectTool('pen'); break;
+    case 'e': selectTool('eraser'); break;
+    case 'escape': deselectAllTools(); hideTooltip(); if (isAddingMemo) { isAddingMemo = false; document.body.classList.remove('adding-memo'); } break;
+    case 'z': if (e.ctrlKey || e.metaKey) { e.preventDefault(); undoLast(); } break;
+  }
+}
+function undoLast() { if (state.drawingPaths.length > 0) { state.drawingPaths.pop(); redrawAllPaths(); return; } const anns = document.querySelectorAll('.hl-yellow, .hl-blue, .hl-pink, .ul-solid, .ul-wavy'); if (anns.length > 0) unwrapAnnotation(anns[anns.length-1]); }
+
+init();
+</script>
+</body>
+</html>
